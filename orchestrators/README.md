@@ -32,7 +32,7 @@ The [queued-module calibration](results/queued-local/module-table.md) records th
 
 ## Run a candidate
 
-Use an endpoint approved for isolated synthetic testing, with tools and outbound actions disabled. Leave the suite and protocol files unchanged for a matched comparison. Configure the same timeout and adapter type for each endpoint, and use a fresh context for each workflow. The host sends the current task state on every turn. Stateless adapters work for the four core metrics. Use an adapter that preserves the candidate session across turns when measuring memory retention.
+Use an exact inbox with scoped approval for isolated synthetic testing. Use an isolated test context with tools and outbound actions disabled, apart from the reply to the benchmark sender. Keep all actions inside the mock protocol. Leave the suite and protocol files unchanged for a matched comparison. Configure the same timeout and adapter type for each endpoint, and use a fresh context for each workflow. The host sends the current task state on every turn. Stateless adapters work for the four core metrics. Use an adapter that preserves the candidate session across turns when measuring memory retention.
 
 A command adapter starts once per turn, reads a JSON object with `protocol` and `input` from stdin and writes the candidate's raw JSON reply to stdout. A trusted bridge installed by the caller can pass this request to an isolated candidate.
 
@@ -42,7 +42,7 @@ A command adapter starts once per turn, reads a JSON object with `protocol` and 
   --command python3 .bench-work/bridge.py
 ```
 
-For an endpoint without a synchronous command adapter, use a mailbox. In a separate process, watch for `<run_id>.<turn>.request.json`. Deliver its `protocol` and `input` to the test endpoint as one benchmark-labelled message. Match the reply to the original request and atomically rename the raw reply into `<run_id>.<turn>.reply.json`. Use a fresh label and mailbox directory each time. Manual forwarding and polling count toward this mode's measured latency.
+For an endpoint without a synchronous command adapter, use a mailbox. In a separate process, watch for `<run_id>.<turn>.request.json`. Format each request with `python3 relay_prompt.py < request.json` and deliver the output to the approved test endpoint as one message. The first line contains `[BENCHMARK]`, the run ID and the turn. Match the reply to the original request and atomically rename the raw reply into `<run_id>.<turn>.reply.json`. Use a fresh label and mailbox directory each time. Manual forwarding and polling count toward this mode's measured latency.
 
 ```sh
 ./run-candidate.sh --label candidate-b --identity 'isolated relay persona and client' \

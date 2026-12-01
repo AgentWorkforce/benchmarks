@@ -12,7 +12,7 @@ from modules import module_assets, module_cases
 FILES = (
     "suite.json", "queued-modules.json", "PROTOCOL.txt", "MODULE_PROTOCOL.txt", "QUEUED_PROTOCOL.txt",
     "benchmark.py", "modules.py", "score.py", "report.py", "freeze.py", "run-candidate.sh",
-    "RUBRIC.md", "METHODOLOGY.md",
+    "RUBRIC.md", "METHODOLOGY.md", "relay_prompt.py",
 )
 
 
