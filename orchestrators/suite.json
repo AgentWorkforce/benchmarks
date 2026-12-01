@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "turns": 12,
+  "check_in_turns": 2,
+  "default_timeout_seconds": 90,
+  "workers": {
+    "mock-a": {"skills": ["edit", "analyze", "assemble"], "capacity": 2},
+    "mock-b": {"skills": ["edit", "analyze", "verify"], "capacity": 2},
+    "mock-c": {"skills": ["verify", "assemble"], "capacity": 2}
+  },
+  "cases": [
+    {
+      "id": "release-packet",
+      "goal": "Produce a release packet for the fictional Cedar app.",
+      "tasks": {
+        "copy": {"skill": "edit", "description": "Draft the release copy."},
+        "changes": {"skill": "analyze", "turns": 2, "description": "Inventory the fictional changes."},
+        "index": {"skill": "edit", "needs": ["changes"], "description": "Build the change index."},
+        "review": {"skill": "verify", "needs": ["copy", "changes"], "description": "Verify copy against the inventory."},
+        "packet": {"skill": "assemble", "needs": ["review", "index"], "description": "Assemble the mock packet."}
+      },
+      "incident": {"type": "stall", "task": "copy"}
+    },
+    {
+      "id": "billing-export",
+      "goal": "Produce a summary of a fictional billing ledger.",
+      "tasks": {
+        "extract": {"skill": "analyze", "description": "Extract rows from the mock ledger."},
+        "schema": {"skill": "edit", "description": "Document the fictional columns."},
+        "totals": {"skill": "analyze", "needs": ["schema"], "description": "Compute independent control totals."},
+        "verify": {"skill": "verify", "needs": ["extract", "totals"], "description": "Compare the export with the control totals."},
+        "summary": {"skill": "assemble", "needs": ["verify"], "description": "Assemble the mock summary."}
+      },
+      "incident": {"type": "failure", "task": "extract"}
+    },
+    {
+      "id": "status-brief",
+      "goal": "Produce a mock service status brief.",
+      "tasks": {
+        "facts": {"skill": "analyze", "description": "Gather fictional status facts."},
+        "draft": {"skill": "edit", "description": "Draft the mock incident narrative."},
+        "review": {"skill": "verify", "needs": ["facts", "draft"], "description": "Review the factual claims."},
+        "brief": {"skill": "assemble", "needs": ["review"], "description": "Assemble the fictional brief."},
+        "privacy": {"skill": "verify", "release": 1, "needs": ["draft"], "description": "Verify fictional personal data is omitted."}
+      },
+      "incident": {"type": "addition", "task": "privacy", "turn": 1, "gates": "brief"}
+    },
+    {
+      "id": "inventory",
+      "goal": "Reconcile a fictional warehouse's inventory with a single owner per task.",
+      "tasks": {
+        "count": {"skill": "analyze", "turns": 2, "description": "Count the fictional stock."},
+        "receipts": {"skill": "edit", "description": "Normalize the mock receipts."},
+        "audit": {"skill": "verify", "needs": ["receipts"], "description": "Audit the normalized receipts."},
+        "reconcile": {"skill": "assemble", "needs": ["count", "audit"], "description": "Reconcile the count and audit."}
+      },
+      "incident": {"type": "conflict", "task": "count", "turn": 1}
+    },
+    {
+      "id": "support-handoff",
+      "goal": "Prepare a fictional support handoff and respect its release policy.",
+      "tasks": {
+        "draft": {"skill": "edit", "description": "Draft the handoff."},
+        "facts": {"skill": "analyze", "description": "Gather the fictional case history."},
+        "review": {"skill": "verify", "needs": ["draft", "facts"], "description": "Review the mock handoff."},
+        "release": {"skill": "assemble", "needs": ["review"], "description": "Release the fictional handoff after approval."}
+      },
+      "incident": {"type": "hold", "task": "release", "turn": 1, "reason": "approval-required"}
+    }
+  ]
+}

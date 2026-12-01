@@ -1,0 +1,15 @@
+{
+  "os": "Linux",
+  "kernel": "7.2.3-arch1-3",
+  "cpu": "AMD Ryzen AI 9 HX 370 w/ Radeon 890M",
+  "logical_cpus": 24,
+  "filesystem": "btrfs",
+  "python": "3.14.7",
+  "started_utc": "2026-12-01T07:49:55.958556+00:00",
+  "completed_utc": "2026-12-01T08:00:32.522613+00:00",
+  "messages_per_cell": 200,
+  "trials_per_cell": 5,
+  "seed": 20261130,
+  "work_seconds_per_stage": 0.005,
+  "transport": "all"
+}

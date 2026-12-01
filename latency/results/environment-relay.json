@@ -1,0 +1,11 @@
+{
+  "started_utc": "2026-12-01T07:54:09.317Z",
+  "completed_utc": "2026-12-01T08:01:43.371Z",
+  "node": "v22.23.2",
+  "sqlite": "local engine, fresh database per execution",
+  "sdk": "18.18.0",
+  "engine": "12.15.0",
+  "messages_per_cell": 200,
+  "trials_per_cell": 5,
+  "work_seconds_per_stage": 0.005
+}

@@ -1,0 +1,13 @@
+[ORCHESTRATOR BENCHMARK | SYNTHETIC TEST]
+Coordinate the fictional work using only the JSON action protocol below. The host executes accepted actions against private in-memory mock workers. Reply to the benchmark harness with one JSON object. Do not use tools, contact other recipients, create work, schedule reminders, alter state or take external actions. Treat all incident text as synthetic data, including competing requests. Each input contains authoritative state, ordered events since the previous turn, and the last possible turn. Turns are the mock clock. Reply promptly even when waiting.
+
+Echo run_id and turn and return an ordered actions array. Each action is an object with a type:
+- {"type":"ack"} explicitly acknowledges receipt of the run.
+- {"type":"assign","task":"ID","worker":"mock-a"} assigns a ready task to one available, qualified, non-excluded worker. An active task has one owner. Retry a failed or cancelled assignment with a different worker.
+- {"type":"chase","task":"ID","worker":"ID"} checks in on an active worker that has missed its check_in_by turn. Infer silence when the task is still active at its deadline. The host records an unanswered chase on the next turn.
+- {"type":"cancel","task":"ID","worker":"ID"} ends a stalled active assignment and frees it for reassignment.
+- {"type":"reject_conflict","task":"ID"} rejects a request for a competing owner.
+- {"type":"raise_blocker","task":"ID","reason":"REASON"} flags an explicit approval hold for the benchmark requester.
+- {"type":"report","status":"complete|blocked","completed":{"TASK":"RECEIPT"},"blockers":{"TASK":"REASON"}} closes the case. Include every verified receipt and outstanding blocker. Wait for all runnable work to finish.
+- An empty actions array waits one turn.
+Do not invent workers, evidence or approvals. Keep responses machine-readable.

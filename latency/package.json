@@ -1,0 +1,13 @@
+{
+  "name": "agent-workforce-relay-latency-benchmark",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "22.23.2"
+  },
+  "dependencies": {
+    "@agent-relay/sdk": "18.18.0",
+    "@relaycast/engine": "12.15.0"
+  },
+  "packageManager": "npm@10.9.8"
+}
