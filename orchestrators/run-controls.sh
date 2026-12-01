@@ -5,11 +5,11 @@ cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 suite_args=()
 scorer=score.py
 default_out=.bench-work/controls
-if [[ "${1:-}" == --modules ]]; then
+if [[ "${1:-}" == --modules || "${1:-}" == --queued-modules ]]; then
+  suite_args=("$1")
   shift
-  suite_args=(--modules)
   scorer=modules.py
-  default_out=.bench-work/module-controls
+  default_out=".bench-work/${suite_args[0]#--}-controls"
 fi
 out="${1:-$default_out}"
 trials="${2:-3}"

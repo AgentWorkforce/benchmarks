@@ -54,7 +54,7 @@ Score the first reply or decision at each checkpoint. Log the last instruction o
 
 ### Checked-in calibration
 
-The [coordination fixtures](suite.json) and the [module fixtures](modules.json) underpin the archived local runs. The module archive tests 2, 4, 8, 12 and 16 paced releases and five factual recall probes at each of turns 4 and 12. The queued-volume and longer-session compliance schedules are specifications for the official freeze. The archived local results measure paced workload and factual recall.
+The [coordination fixtures](suite.json) and the [module fixtures](modules.json) underpin the archived local runs. The module archive tests 2, 4, 8, 12 and 16 paced releases and five factual recall probes at each of turns 4 and 12. [The queued-module fixtures](queued-modules.json) implement the 5–80 task queue and the five recall and compliance checkpoints. The [queued-module archive](results/queued-local/module-table.md) uses one local trial per control. Use [the freeze script](freeze.py) with a reviewed revision and agreed run parameters before official execution.
 
 ## Run and report
 

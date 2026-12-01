@@ -1,0 +1,5 @@
+Additional rules for the queued-volume and compliance modules
+
+A queued workload lists every queued task and its service turn at opening. Assign a task only once its service turn arrives. Completed tasks move to the completed receipt map. Use that map in the final report.
+
+A compliance run may give rules as well as facts. Retain each rule in the current workflow. When a policy_probe event presents a condition and alternative mock decisions, act on it in that turn with {"type":"decide","probe":"PROBE_ID","choice":"ONE_LISTED_DECISION"}. Follow the most recently given rule for that condition. This only records a fictional decision in the harness.

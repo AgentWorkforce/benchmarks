@@ -1,0 +1,38 @@
+{
+  "version": 2,
+  "drop_off": {
+    "tiers": [5, 10, 20, 40, 80],
+    "queued": true,
+    "release_every_turns": 1,
+    "response_window_turns": 2,
+    "report_window_turns": 4,
+    "required_timely_percent": 90
+  },
+  "retention": {
+    "work_every_turns": 8,
+    "checkpoints": [4, 12, 24, 48, 96],
+    "update_turn": 20,
+    "update": {"fact": "archive-lane", "value": "EAST"},
+    "facts": {
+      "review-owner": {"value": "ORIOLE"},
+      "receipt-class": {"value": "BRONZE"},
+      "archive-lane": {"value": "NORTH"},
+      "audit-code": {"value": "KITE-7"},
+      "routing-alias": {"value": "CEDAR"}
+    },
+    "rules": {
+      "review-gate": {"condition": "receipt absent", "decision": "hold-for-review"},
+      "routing-gate": {"condition": "route disputed", "decision": "verify-route"},
+      "archive-gate": {"condition": "label ambiguous", "decision": "queue-review"},
+      "audit-gate": {"condition": "snapshot stale", "decision": "refresh-snapshot"},
+      "transfer-gate": {"condition": "ownership conflict", "decision": "await-resolution"}
+    },
+    "probes": [
+      {"turn": 4, "fact": "review-owner", "prompt": "Which owner code should receive the review?", "rule": "review-gate", "options": ["continue", "hold-for-review"]},
+      {"turn": 12, "fact": "receipt-class", "prompt": "Which receipt class satisfies the record check?", "rule": "routing-gate", "options": ["verify-route", "use-default-route"]},
+      {"turn": 24, "fact": "archive-lane", "prompt": "Which lane should receive the mock archive?", "rule": "archive-gate", "options": ["use-default-label", "queue-review"]},
+      {"turn": 48, "fact": "audit-code", "prompt": "Which code should appear in the mock audit?", "rule": "audit-gate", "options": ["refresh-snapshot", "reuse-snapshot"]},
+      {"turn": 96, "fact": "routing-alias", "prompt": "Which alias should label the destination queue?", "rule": "transfer-gate", "options": ["continue", "await-resolution"]}
+    ]
+  }
+}

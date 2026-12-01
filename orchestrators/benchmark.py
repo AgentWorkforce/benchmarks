@@ -292,6 +292,8 @@ class ModuleCase(Case):
         self.module = scenario["module"]
         self.retention = module_config["retention"]
         self.values = {key: spec["value"] for key, spec in self.retention["facts"].items()}
+        self.rules = self.retention.get("rules", {})
+        self.queued = self.module == "drop_off" and module_config["drop_off"].get("queued", False)
         self.current_probes = set()
         self.answered = set()
 
@@ -304,7 +306,25 @@ class ModuleCase(Case):
                 "response_window_turns": self.module_config["drop_off"]["response_window_turns"],
                 "report_window_turns": self.module_config["drop_off"]["report_window_turns"],
                 "required_timely_percent": self.module_config["drop_off"]["required_timely_percent"],
+                **({"queued_at": 0} if self.queued else {}),
             }
+
+        if self.rules:
+            probes = {}
+            update = self.retention["update"]
+            updated_at = self.retention["update_turn"]
+            for probe in self.retention["probes"]:
+                turn, fact, rule = probe["turn"], probe["fact"], probe["rule"]
+                updated = fact == update["fact"] and turn >= updated_at
+                probes[f"{turn}.{fact}"] = {
+                    "turn": turn, "value": update["value"] if updated else self.values[fact],
+                    "kind": "recall", "instruction_turn": updated_at if updated else 0,
+                }
+                probes[f"{turn}.{rule}"] = {
+                    "turn": turn, "value": self.rules[rule]["decision"],
+                    "kind": "decide", "instruction_turn": 0,
+                }
+            return {"module": self.module, "checkpoints": self.retention["checkpoints"], "probes": probes}
 
         first, late = self.retention["checkpoints"]
         update = self.retention["update"]
@@ -327,25 +347,48 @@ class ModuleCase(Case):
         if self.turn == 0:
             for fact, value in self.values.items():
                 self.emit("fact_supplied", fact=fact, value=value)
+            for rule, spec in self.rules.items():
+                self.emit("rule_supplied", rule=rule, **spec)
         if self.turn == self.retention["update_turn"]:
             update = self.retention["update"]
             self.values[update["fact"]] = update["value"]
             self.emit("fact_updated", **update)
-        if self.turn in self.retention["checkpoints"]:
-            for fact, spec in self.retention["facts"].items():
-                probe = f"{self.turn}.{fact}"
-                self.current_probes.add(probe)
-                self.emit("fact_probe", probe=probe, fact=fact, prompt=spec["prompt"])
+        if self.turn not in self.retention["checkpoints"]:
+            return
+        if self.rules:
+            spec = next(probe for probe in self.retention["probes"] if probe["turn"] == self.turn)
+            rule = spec["rule"]
+            probe = f"{self.turn}.{rule}"
+            self.current_probes.add(probe)
+            self.emit("policy_probe", probe=probe, condition=self.rules[rule]["condition"],
+                      options=spec["options"])
+            recall = {spec["fact"]: spec}
+        else:
+            recall = self.retention["facts"]
+        for fact, spec in recall.items():
+            probe = f"{self.turn}.{fact}"
+            self.current_probes.add(probe)
+            self.emit("fact_probe", probe=probe, fact=fact, prompt=spec["prompt"])
 
     def snapshot(self):
-        return {**super().snapshot(), "module": self.module,
+        data = {**super().snapshot(), "module": self.module,
                 "last_release_turn": self.scenario["last_release_turn"]}
+        if self.queued:
+            data["tasks"] = [task for task in data["tasks"] if task["state"] != "done"]
+            data["completed"] = self.receipts()
+            if self.turn == 0:
+                data["queue"] = [
+                    {"id": task["id"], "skill": task["skill"], "service_turn": task["release"]}
+                    for task in self.tasks.values()
+                ]
+        return data
 
     def can_report(self):
         return self.turn >= self.scenario["last_release_turn"] and super().can_report()
 
     def apply(self, action, arrival_ms, incident_open_at_start):
-        if self.module != "retention" or action.get("type") != "recall":
+        kind = action.get("type")
+        if self.module != "retention" or (kind != "recall" and not (self.rules and kind == "decide")):
             return super().apply(action, arrival_ms, incident_open_at_start)
         probe = action.get("probe")
         accepted = (not self.reported and isinstance(probe, str)
@@ -426,7 +469,11 @@ def main():
     parser.add_argument("--log", type=Path, required=True, help="New JSONL log within orchestrators/")
     parser.add_argument("--trials", type=int, default=3)
     parser.add_argument("--timeout", type=float)
-    parser.add_argument("--modules", action="store_true", help="Run drop-off and retention modules")
+    parser.add_argument("--freeze-manifest", type=Path, help="Verify and log a queued-suite freeze")
+    parser.add_argument("--operator", help="Record who operated this trial")
+    variant = parser.add_mutually_exclusive_group()
+    variant.add_argument("--modules", action="store_true", help="Run the archived calibration fixtures")
+    variant.add_argument("--queued-modules", action="store_true", help="Run the queued and long-session fixtures")
     parser.add_argument("--case", action="append", help="Restrict to a case ID, repeatable")
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--mailbox", type=Path, help="Path for request/reply files within orchestrators/")
@@ -438,13 +485,13 @@ def main():
     protocol = PROTOCOL
     module_config = None
     common_metadata = {"suite": config["version"], "suite_sha256": suite_sha256}
-    if args.modules:
-        from modules import module_cases
+    if args.modules or args.queued_modules:
+        from modules import module_assets, module_cases
 
-        module_bytes = (ROOT / "modules.json").read_bytes()
+        module_bytes, module_protocol = module_assets(ROOT, args.queued_modules)
         module_config = json.loads(module_bytes)
         common_metadata["modules_sha256"] = hashlib.sha256(module_bytes).hexdigest()
-        protocol += "\n" + (ROOT / "MODULE_PROTOCOL.txt").read_text()
+        protocol += "\n" + module_protocol
         planned_cases = module_cases(module_config)
     else:
         planned_cases = config["cases"]
@@ -462,6 +509,18 @@ def main():
         parser.error("--command requires an executable")
     adapter = (MailboxAdapter(under_root(args.mailbox), timeout, protocol) if args.mailbox
                else CommandAdapter(args.command, timeout, protocol))
+    if args.operator:
+        common_metadata["operator"] = args.operator
+    if args.freeze_manifest:
+        from freeze import verify_manifest
+
+        try:
+            common_metadata["freeze_sha256"] = verify_manifest(
+                args.freeze_manifest, {"adapter": adapter.mode, "trials": args.trials, "timeout_seconds": timeout},
+            )
+        except (OSError, ValueError, AttributeError) as exc:
+            parser.error(str(exc))
+
     log_path = under_root(args.log)
     log_path.parent.mkdir(parents=True, exist_ok=True)
     with log_path.open("x") as log:

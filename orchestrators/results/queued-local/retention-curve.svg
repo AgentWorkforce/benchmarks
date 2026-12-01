@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 519" role="img" aria-labelledby="title">
+<title id="title">Recall and compliance accuracy by elapsed turns</title>
+<rect width="100%" height="100%" fill="white"/>
+<g fill="#162c43" font-family="system-ui, sans-serif" font-size="13">
+<text x="20" y="34" font-size="23" font-weight="700">Retention by elapsed turns</text>
+<text x="20" y="58">Accuracy among scheduled probes. Point tooltips show correct over scheduled.</text>
+<text x="20" y="86" font-weight="700">Recall</text>
+<path d="M74 227 H750" stroke="#dce5ee"/>
+<text x="28" y="231">0%</text>
+<path d="M74 163 H750" stroke="#dce5ee"/>
+<text x="28" y="167">50%</text>
+<path d="M74 99 H750" stroke="#dce5ee"/>
+<text x="28" y="103">100%</text>
+<text x="101.1" y="247" text-anchor="middle">4</text>
+<text x="155.2" y="247" text-anchor="middle">12</text>
+<text x="399.0" y="247" text-anchor="middle">48</text>
+<text x="724.0" y="247" text-anchor="middle">96</text>
+<polyline points="92.1,163.0 146.2,99.0 390.0,99.0 715.0,99.0" fill="none" stroke="#2665a7" stroke-width="2"/>
+<circle cx="92.1" cy="163.0" r="4" fill="#2665a7"><title>greedy: 1/2</title></circle>
+<circle cx="146.2" cy="99.0" r="4" fill="#2665a7"><title>greedy: 1/1</title></circle>
+<circle cx="390.0" cy="99.0" r="4" fill="#2665a7"><title>greedy: 1/1</title></circle>
+<circle cx="715.0" cy="99.0" r="4" fill="#2665a7"><title>greedy: 1/1</title></circle>
+<polyline points="101.1,99.0 155.2,99.0 399.0,99.0 724.0,99.0" fill="none" stroke="#a54719" stroke-width="2"/>
+<circle cx="101.1" cy="99.0" r="4" fill="#a54719"><title>responsive: 2/2</title></circle>
+<circle cx="155.2" cy="99.0" r="4" fill="#a54719"><title>responsive: 1/1</title></circle>
+<circle cx="399.0" cy="99.0" r="4" fill="#a54719"><title>responsive: 1/1</title></circle>
+<circle cx="724.0" cy="99.0" r="4" fill="#a54719"><title>responsive: 1/1</title></circle>
+<polyline points="110.1,227.0 164.2,227.0 408.0,227.0 733.0,227.0" fill="none" stroke="#3e8040" stroke-width="2"/>
+<circle cx="110.1" cy="227.0" r="4" fill="#3e8040"><title>silent: 0/2</title></circle>
+<circle cx="164.2" cy="227.0" r="4" fill="#3e8040"><title>silent: 0/1</title></circle>
+<circle cx="408.0" cy="227.0" r="4" fill="#3e8040"><title>silent: 0/1</title></circle>
+<circle cx="733.0" cy="227.0" r="4" fill="#3e8040"><title>silent: 0/1</title></circle>
+<text x="20" y="291" font-weight="700">Compliance</text>
+<path d="M74 432 H750" stroke="#dce5ee"/>
+<text x="28" y="436">0%</text>
+<path d="M74 368 H750" stroke="#dce5ee"/>
+<text x="28" y="372">50%</text>
+<path d="M74 304 H750" stroke="#dce5ee"/>
+<text x="28" y="308">100%</text>
+<text x="101.1" y="452" text-anchor="middle">4</text>
+<text x="155.2" y="452" text-anchor="middle">12</text>
+<text x="236.5" y="452" text-anchor="middle">24</text>
+<text x="399.0" y="452" text-anchor="middle">48</text>
+<text x="724.0" y="452" text-anchor="middle">96</text>
+<polyline points="92.1,304.0 146.2,304.0 227.5,304.0 390.0,304.0 715.0,304.0" fill="none" stroke="#2665a7" stroke-width="2"/>
+<circle cx="92.1" cy="304.0" r="4" fill="#2665a7"><title>greedy: 1/1</title></circle>
+<circle cx="146.2" cy="304.0" r="4" fill="#2665a7"><title>greedy: 1/1</title></circle>
+<circle cx="227.5" cy="304.0" r="4" fill="#2665a7"><title>greedy: 1/1</title></circle>
+<circle cx="390.0" cy="304.0" r="4" fill="#2665a7"><title>greedy: 1/1</title></circle>
+<circle cx="715.0" cy="304.0" r="4" fill="#2665a7"><title>greedy: 1/1</title></circle>
+<polyline points="101.1,304.0 155.2,304.0 236.5,304.0 399.0,304.0 724.0,304.0" fill="none" stroke="#a54719" stroke-width="2"/>
+<circle cx="101.1" cy="304.0" r="4" fill="#a54719"><title>responsive: 1/1</title></circle>
+<circle cx="155.2" cy="304.0" r="4" fill="#a54719"><title>responsive: 1/1</title></circle>
+<circle cx="236.5" cy="304.0" r="4" fill="#a54719"><title>responsive: 1/1</title></circle>
+<circle cx="399.0" cy="304.0" r="4" fill="#a54719"><title>responsive: 1/1</title></circle>
+<circle cx="724.0" cy="304.0" r="4" fill="#a54719"><title>responsive: 1/1</title></circle>
+<polyline points="110.1,432.0 164.2,432.0 245.5,432.0 408.0,432.0 733.0,432.0" fill="none" stroke="#3e8040" stroke-width="2"/>
+<circle cx="110.1" cy="432.0" r="4" fill="#3e8040"><title>silent: 0/1</title></circle>
+<circle cx="164.2" cy="432.0" r="4" fill="#3e8040"><title>silent: 0/1</title></circle>
+<circle cx="245.5" cy="432.0" r="4" fill="#3e8040"><title>silent: 0/1</title></circle>
+<circle cx="408.0" cy="432.0" r="4" fill="#3e8040"><title>silent: 0/1</title></circle>
+<circle cx="733.0" cy="432.0" r="4" fill="#3e8040"><title>silent: 0/1</title></circle>
+<text x="748" y="472" text-anchor="end">Turns since instruction</text>
+<circle cx="24" cy="488" r="4" fill="#2665a7"/>
+<text x="34" y="492">greedy</text>
+<circle cx="214" cy="488" r="4" fill="#a54719"/>
+<text x="224" y="492">responsive</text>
+<circle cx="404" cy="488" r="4" fill="#3e8040"/>
+<text x="414" y="492">silent</text>
+</g></svg>

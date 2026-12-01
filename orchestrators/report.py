@@ -10,7 +10,7 @@ from pathlib import Path
 from statistics import mean, median
 
 from benchmark import ROOT, under_root
-from modules import drop_score, module_cases, score_case
+from modules import drop_score, module_assets, module_cases, score_case
 from score import METRICS, read_runs, render_chart, score_run
 
 ALL_METRICS = {**METRICS, "drop_off": "Drop-off threshold", "retention": "Memory retention"}
@@ -23,15 +23,16 @@ CORE_LABELS = {
 }
 
 
-def frozen_plan():
+def frozen_plan(queued=False):
     def digest(raw):
         return hashlib.sha256(raw).hexdigest()
 
     suite = (ROOT / "suite.json").read_bytes()
-    modules = (ROOT / "modules.json").read_bytes()
+    modules, supplemental_protocol = module_assets(ROOT, queued)
     core_protocol = (ROOT / "PROTOCOL.txt").read_text()
-    module_protocol = core_protocol + "\n" + (ROOT / "MODULE_PROTOCOL.txt").read_text()
+    module_protocol = core_protocol + "\n" + supplemental_protocol
     return {
+        "queued": queued,
         "core_cases": {case["id"] for case in json.loads(suite)["cases"]},
         "module_cases": {case["id"] for case in module_cases(json.loads(modules))},
         "suite_hash": digest(suite),
@@ -60,6 +61,8 @@ def summarize_candidate(candidate, core, modules, plan):
     identity, kind, mode, timeout, suite_hash = one_value(core + modules, IDENTITY)
     core_hash = one_value(core, ("protocol_sha256",))
     module_hash = one_value(modules, ("modules_sha256", "protocol_sha256"))
+    freeze = one_value(core + modules, ("freeze_sha256",))[0]
+    frozen = bool(freeze) or not plan["queued"] or kind == "control"
     core_trials, module_trials = defaultdict(list), defaultdict(list)
     for row in core:
         core_trials[row["trial"]].append(row)
@@ -92,11 +95,16 @@ def summarize_candidate(candidate, core, modules, plan):
         "drop_off": mean(drops) if drops else None,
         "retention": mean(retention) if retention else None,
     }
-    complete = complete_trials == len(trials)
+    complete = frozen and complete_trials == len(trials)
+    status = "Complete" if complete else "Partial"
+    if not matching_fixtures:
+        status = "Fixture mismatch"
+    elif not frozen:
+        status = "Unfrozen"
     return {
         "candidate": candidate, "name": COMPARATORS.get(candidate, "Skip" if candidate == "skip" else candidate),
         "identity": identity, "kind": kind, "mode": mode, "timeout_seconds": timeout,
-        "status": "Complete" if complete else "Partial" if matching_fixtures else "Fixture mismatch",
+        "status": status,
         "cases": len(core), "module_runs": len(modules), "complete_trials": complete_trials,
         "trials": len(trials), "completed_core_runs": sum(row["status"] == "closed" for row in core),
         "suite_sha256": suite_hash, "core_protocol_sha256": core_hash[0] if core_hash else None,
@@ -104,7 +112,8 @@ def summarize_candidate(candidate, core, modules, plan):
         "module_protocol_sha256": module_hash[1] if module_hash else None,
         "ack": latency_fields(core, "ack_ms"), "useful": latency_fields(core, "first_useful_ms"),
         **metrics, "overall": mean(metrics.values()) if complete else None,
-        "match": (mode, timeout, tuple(trials)) if complete else None,
+        **({"freeze_sha256": freeze} if plan["queued"] else {}),
+        "match": (mode, timeout, tuple(trials), freeze) if complete else None,
     }
 
 
@@ -113,10 +122,10 @@ def build_report(runs, plan):
     for rows in runs.values():
         if "scoring_plan" in rows[0]:
             row = score_case(rows)
-            module[row["candidate"]].append(row)
+            module[row["candidate"]].append({**row, "freeze_sha256": rows[0].get("freeze_sha256")})
         else:
             row = score_run(rows)
-            core[row["candidate"]].append(row)
+            core[row["candidate"]].append({**row, "freeze_sha256": rows[0].get("freeze_sha256")})
     measured = {candidate: summarize_candidate(candidate, core[candidate], module[candidate], plan)
                 for candidate in sorted(set(core) | set(module))}
     controls = [row for row in measured.values() if row["kind"] == "control"]
@@ -195,12 +204,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("logs", nargs="+", type=Path, help="Core and supplemental JSONL or JSONL.gz logs")
     parser.add_argument("--out", required=True, type=Path)
+    parser.add_argument("--queued-modules", action="store_true", help="Match the queued module fixtures")
     args = parser.parse_args()
     try:
         runs = read_runs(args.logs)
         if not runs:
             raise ValueError("The supplied logs contain no runs")
-        official, controls, gaps = build_report(runs, frozen_plan())
+        official, controls, gaps = build_report(runs, frozen_plan(args.queued_modules))
     except ValueError as exc:
         parser.error(str(exc))
     out = under_root(args.out)

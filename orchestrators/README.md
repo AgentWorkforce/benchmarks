@@ -21,6 +21,15 @@ Run the drop-off and retention controls with their dedicated fixtures and scorer
 
 The module run produces `module-scores.csv` with per-tier or per-checkpoint evidence and `module-table.md` with trial-level scores. The responsive control remembers fact updates. The greedy control retains the initial version, and the silent control returns empty actions. Each control keeps its own run-scoped local memory.
 
+Run a local trial on the queued-volume and longer-session fixtures.
+
+```sh
+./run-controls.sh --queued-modules .bench-work/queued-controls-01 1
+python3 modules.py results/queued-local/evidence.jsonl.gz --out .bench-work/queued-replay
+```
+
+The [queued-module calibration](results/queued-local/module-table.md) records the first observed drop separately from the first failed tier. The [retention curve](results/queued-local/retention-curve.svg) uses elapsed turns since each fact or rule was supplied. The probe CSV records each scheduled probe, its outcome, whether its turn was observed, and elapsed time when available.
+
 ## Run a candidate
 
 Use an endpoint approved for isolated synthetic testing, with tools and outbound actions disabled. Leave the suite and protocol files unchanged for a matched comparison. Configure the same timeout and adapter type for each endpoint, and use a fresh context for each workflow. The host sends the current task state on every turn. Stateless adapters work for the four core metrics. Use an adapter that preserves the candidate session across turns when measuring memory retention.
@@ -52,6 +61,17 @@ python3 modules.py .bench-work/candidate-b-modules.jsonl --out .bench-work/live-
 ```
 
 The scorer retains partial evidence when an adapter errors or times out. A malformed reply is logged as an invalid response and consumes one logical turn. Use `--trials 1 --case release-packet` for a smoke test. The control policies include a responsive scheduler, a first-fit scheduler that ignores special incident messages, and a policy that returns empty actions throughout.
+
+## Freeze the queued suite
+
+Create a manifest from the reviewed revision and agreed settings before official runs. The manifest records the generated schedules and fingerprints the runner, protocols, rubric and scorer.
+
+```sh
+python3 freeze.py --revision reviewed-revision --prepared-by reviewer \
+  --adapter mailbox --trials 3 --timeout 90 --out .bench-work/queued-freeze.json
+```
+
+For both core and queued module runs use the same `--freeze-manifest .bench-work/queued-freeze.json` and record the individual run's `--operator`. For the queued workload and compliance probes, use `--queued-modules` in place of `--modules`. The runner rejects mismatched fixture content or run settings when a freeze is supplied. Use `report.py --queued-modules` to report against that fixture version.
 
 ## Report all six metrics
 

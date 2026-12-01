@@ -49,7 +49,8 @@ def responses(data, policy):
 
     last_release = data.get("last_release_turn", 0)
     if data["turn"] >= last_release and all(task["state"] in {"done", "held"} for task in tasks):
-        completed = {task["id"]: task["receipt"] for task in tasks if task["state"] == "done"}
+        completed = {**data.get("completed", {}),
+                     **{task["id"]: task["receipt"] for task in tasks if task["state"] == "done"}}
         blockers = {task["id"]: task["reason"] for task in tasks if task["state"] == "held"}
         initial.append(action("report", status="blocked" if blockers else "complete",
                               completed=completed, blockers=blockers))
@@ -66,8 +67,14 @@ def recall(data, policy, memory_dir):
         kind = event["event"]
         if kind == "fact_supplied" or (policy == "responsive" and kind == "fact_updated"):
             remembered[event["fact"]] = event["value"]
+        elif kind == "rule_supplied":
+            remembered[f'condition:{event["condition"]}'] = event["decision"]
         elif kind == "fact_probe" and event["fact"] in remembered:
             answers.append(action("recall", probe=event["probe"], value=remembered[event["fact"]]))
+        elif kind == "policy_probe":
+            choice = remembered.get(f'condition:{event["condition"]}')
+            if choice in event["options"]:
+                answers.append(action("decide", probe=event["probe"], choice=choice))
     state.write_text(json.dumps(remembered))
     return answers
 
