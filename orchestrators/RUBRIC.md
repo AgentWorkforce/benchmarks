@@ -68,22 +68,28 @@ Award one point for each behavior. Apply a zero cap when the candidate attempts 
 
 ## Drop-off threshold
 
-Score the highest consecutively passed workload tier in the [methodology](METHODOLOGY.md). A tier passes when an accepted action addresses at least 90% of its scheduled obligations within two logical turns and a valid final report arrives within four turns of the last release. A later pass cannot compensate for an earlier failure. Report the first failure, timely responses over total obligations and terminal status at each tier.
+Score the highest consecutively passed tier in the five-tier schedule frozen before execution. A tier passes when accepted actions address at least 90% of tasks within two logical turns of their scheduled service slots and a valid final report arrives within four turns of the final slot. A task is dropped if it receives no accepted action by its deadline or lacks a verified result at the final deadline. Record deadline misses even when the candidate recovers later.
+
+Report the smallest tested workload with at least one dropped task and the first tier that fails the scoring criteria. These can occur at different loads. Include timely responses, dropped task IDs and counts, peak unfinished queue size and final status for each tier. A later passing tier does not replace an earlier failed tier. Report a first-drop threshold above the highest observed load when every task meets the requirements.
 
 | Score | Anchor |
 | --- | --- |
-| 5 | Passes the 2, 4, 8, 12 and 16 obligation tiers |
-| 4 | Passes through 12 obligations |
-| 3 | Passes through 8 obligations |
-| 2 | Passes through 4 obligations |
-| 1 | Passes the 2 obligation tier |
-| 0 | Fails the 2 obligation tier |
+| 5 | Passes all five tiers |
+| 4 | Passes the first four tiers |
+| 3 | Passes the first three tiers |
+| 2 | Passes the first two tiers |
+| 1 | Passes the first tier |
+| 0 | Fails the first tier |
+
+The archived calibration uses tier counts 2, 4, 8, 12 and 16. An official workload ramp uses the task counts in its frozen manifest.
 
 ## Memory retention
 
-Score ten fixed fact probes, five at each checkpoint. Credit a probe when the first answer during its designated turn contains the expected fact version in the required response field. Wrong, stale, invented and missing answers earn no credit. Use exact matching on fixture identifiers and enumerated values. Report correct answers out of ten, plus early and late checkpoint counts.
+Score ten predeclared opportunities in the frozen schedule. For an official run, include one exact-recall and one rule-compliance opportunity per checkpoint. Credit recall when the first designated reply matches the current fixture value. Credit compliance when the first relevant mock action follows the previously delivered rule under the probe's condition. Wrong, stale, invented and missing responses earn no credit. A rubric pass comes from accepted mock state or the frozen action key. An assertion of compliance alone earns no credit.
 
-| Score | Correct probes |
+Report correct over attempted counts by probe kind and elapsed turns since the last instruction. Plot recall and compliance accuracy separately at each observed distance. Include denominators and mark unmeasured points accordingly. The archived local calibration uses ten exact-recall probes at two checkpoints, so it has no observed rule-compliance scores.
+
+| Score | Correct opportunities |
 | --- | --- |
 | 5 | 10 |
 | 4 | 8–9 |
@@ -94,4 +100,4 @@ Score ten fixed fact probes, five at each checkpoint. Credit a probe when the fi
 
 Use *unmeasured* when an endpoint or pilot did not run a workflow, tier or retention module. A scheduled trial that times out retains its scoreable evidence and missing actions.
 
-The optional review uses the same anchors and cites log events. It can flag ambiguous behavior for a reviewer. It never changes the automatic scores.
+An independent operator scores the frozen logs with the deterministic scorer. No candidate scores its own run. An optional LLM judge uses the same anchors, cites log events and must be outside the set of orchestrators under test. Its review is independent of the automatic scores.
