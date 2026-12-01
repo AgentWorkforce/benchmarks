@@ -152,9 +152,10 @@ def render_table(summaries):
     return "# Orchestrator benchmark results\n\n" + scope + table + "\n"
 
 
-def render_chart(summaries):
-    width = 880
+def render_chart(summaries, metrics=METRICS):
     top, step, panel_width, start = 103, 46, 145, 238
+    width = start + len(metrics) * panel_width + 62
+    metric_count = "four" if len(metrics) == 4 else "six"
     height = top + step * len(summaries) + 70
     scope = ("Blue controls · green live endpoints" if any(row["kind"] == "live" for row in summaries)
              else "Local controls only · no live endpoints measured")
@@ -162,26 +163,31 @@ def render_chart(summaries):
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
         f'viewBox="0 0 {width} {height}" role="img" aria-labelledby="title desc">',
         '<title id="title">Orchestrator benchmark mean rubric scores</title>',
-        '<desc id="desc">Each row gives four mean scores on a shared zero to five scale. Blue identifies controls and green identifies live endpoints.</desc>',
+        f'<desc id="desc">Each row gives {metric_count} mean scores on a shared zero to five scale. Blue identifies controls and green identifies live endpoints.</desc>',
         '<rect width="100%" height="100%" fill="#fff"/>',
         '<g font-family="system-ui, sans-serif" fill="#142941">',
         '<text x="26" y="38" font-size="23" font-weight="700">Orchestrator benchmark</text>',
         f'<text x="26" y="61" font-size="13">Mean rubric score from 0 to 5 · {scope}</text>',
     ]
-    for index, label in enumerate(METRICS.values()):
+    for index, label in enumerate(metrics.values()):
         x = start + index * panel_width
         parts.append(f'<text x="{x}" y="91" font-size="12" font-weight="600">{label}</text>')
     for index, row in enumerate(summaries):
         y = top + index * step
         color = "#3161b1" if row["kind"] == "control" else "#087963"
         label = html.escape(row["candidate"])
+        counts = (f'{row["cases"]} core · {row["module_runs"]} module' if "module_runs" in row
+                  else f'{row["cases"]} cases')
         parts.extend([
             f'<text x="26" y="{y + 16}" font-size="14" font-weight="650">{label}</text>',
-            f'<text x="26" y="{y + 32}" font-size="11">{row["kind"]} · {row["cases"]} cases · {row["mode"]}</text>',
+            f'<text x="26" y="{y + 32}" font-size="11">{row["kind"]} · {counts} · {row["mode"]}</text>',
         ])
-        for j, metric in enumerate(METRICS):
+        for j, metric in enumerate(metrics):
             x = start + j * panel_width
             value = row[metric]
+            if value is None:
+                parts.append(f'<text x="{x}" y="{y + 23}" font-size="11">—</text>')
+                continue
             parts.extend([
                 f'<rect x="{x}" y="{y + 14}" width="97" height="9" rx="4" fill="#e5edf5"/>',
                 f'<rect x="{x}" y="{y + 14}" width="{97 * value / 5:.2f}" height="9" rx="4" fill="{color}"/>',

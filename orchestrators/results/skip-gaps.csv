@@ -1,0 +1,4 @@
+candidate,name,status,balancing,latency,follow_up,proactivity,drop_off,retention
+grok-bot,Grok Bot,Unmeasured,,,,,,
+openai-dot,OpenAI's Dot,Unmeasured,,,,,,
+kjgdot,KJG dot,Unmeasured,,,,,,

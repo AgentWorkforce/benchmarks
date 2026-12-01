@@ -53,6 +53,17 @@ python3 modules.py .bench-work/candidate-b-modules.jsonl --out .bench-work/live-
 
 The scorer retains partial evidence when an adapter errors or times out. A malformed reply is logged as an invalid response and consumes one logical turn. Use `--trials 1 --case release-packet` for a smoke test. The control policies include a responsive scheduler, a first-fit scheduler that ignores special incident messages, and a policy that returns empty actions throughout.
 
+## Report all six metrics
+
+Use the same label and identity for each endpoint's core and module runs. The report recognizes the live labels `grok-bot`, `openai-dot`, `kjgdot` and `skip`. Pass the logs from both runs. The report calculates Skip's per-metric gaps when both endpoints have the same frozen suite, adapter, timeout and full trial IDs.
+
+```sh
+python3 report.py results/evidence.jsonl.gz results/module-evidence.jsonl.gz \
+  --out .bench-work/six-metric-replay
+```
+
+The checked-in [six-metric report](results/six-metric-report.md) uses only local controls. Each live row is marked unmeasured. Replay the module evidence alone with `python3 modules.py results/module-evidence.jsonl.gz --out .bench-work/module-replay`.
+
 ## Optional LLM review
 
 The [judge script](judge.py) sends one core workflow's numbered evidence and [judge prompt](JUDGE_PROMPT.md) to a trusted command supplied by the caller. Pass a privately authorized provider or local model bridge that reads the request JSON and returns the requested JSON on stdout. The automatic scorer runs independently.

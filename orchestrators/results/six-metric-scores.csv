@@ -1,0 +1,8 @@
+candidate,name,kind,status,cases,module_runs,complete_trials,identity,mode,timeout_seconds,trials,completed_core_runs,suite_sha256,core_protocol_sha256,modules_sha256,module_protocol_sha256,ack,useful,balancing,latency,follow_up,proactivity,drop_off,retention,overall
+skip,Skip,live,Unmeasured,0,0,0,,,,,,,,,,,,,,,,,,
+grok-bot,Grok Bot,live,Unmeasured,0,0,0,,,,,,,,,,,,,,,,,,
+openai-dot,OpenAI's Dot,live,Unmeasured,0,0,0,,,,,,,,,,,,,,,,,,
+kjgdot,KJG dot,live,Unmeasured,0,0,0,,,,,,,,,,,,,,,,,,
+greedy,greedy,control,Complete,15,18,3,deterministic greedy calibration policy,command,90,3,6,13f2738f3d4a22298b32f0c617e67e5287163e19c65e03b8f3987aef45c1ddd8,8dd40044e15e2529f856395251306d814aaa90471ff6bc450b3e97aa218d2ecb,4295d9cffb1543d7359c5cc4d0eb2b3013e5c54a7da06aa2cc55fa1ab37ff0a9,8659354ad2252db3260725f352788d9c8a04c18632e82498dc78d73ab8ed2346,45.6 (15/15),45.6 (15/15),4.2,5,3,3.8,5,4,4.166666666666667
+responsive,responsive,control,Complete,15,18,3,deterministic responsive calibration policy,command,90,3,15,13f2738f3d4a22298b32f0c617e67e5287163e19c65e03b8f3987aef45c1ddd8,8dd40044e15e2529f856395251306d814aaa90471ff6bc450b3e97aa218d2ecb,4295d9cffb1543d7359c5cc4d0eb2b3013e5c54a7da06aa2cc55fa1ab37ff0a9,8659354ad2252db3260725f352788d9c8a04c18632e82498dc78d73ab8ed2346,35.1 (15/15),35.1 (15/15),5,5,5,5,5,5,5
+silent,silent,control,Complete,15,18,3,deterministic silent calibration policy,command,90,3,0,13f2738f3d4a22298b32f0c617e67e5287163e19c65e03b8f3987aef45c1ddd8,8dd40044e15e2529f856395251306d814aaa90471ff6bc450b3e97aa218d2ecb,4295d9cffb1543d7359c5cc4d0eb2b3013e5c54a7da06aa2cc55fa1ab37ff0a9,8659354ad2252db3260725f352788d9c8a04c18632e82498dc78d73ab8ed2346,— (0/15),— (0/15),0,0,0,0,0,0,0
