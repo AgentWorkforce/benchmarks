@@ -33,7 +33,7 @@ Score task balancing, response latency, follow-up reliability and proactivity on
 
 **Memory retention** measures whether an endpoint can apply previously delivered facts. Deliver five synthetic facts in early messages. Probe each at two fixed follow-up checkpoints, after four and twelve logical turns of intervening work. Update one fact before the late checkpoint and expect the latest value. Withhold the tested values from later state snapshots and probe text. Keep the same candidate session throughout a run and let its normal memory preserve earlier deliveries. Give every candidate the same message sequence. Log the expected fact version and score each designated reply opportunity using the first submitted answer. Use a fresh session between runs.
 
-Include both modules in the frozen suite alongside the five coordination workflows. Freeze the actual schedules, probes and answer keys before any official execution. The existing four-metric pilot predates the corrected candidate mapping and establishes harness behavior on the original workflows. They have no drop-off or retention measurements.
+Freeze [the coordination fixtures](suite.json), [module schedules and answer keys](modules.json), and both action protocols before official execution. The modules ship a separate protocol with the recall action and final-report timing. The existing four-metric pilot predates the corrected candidate mapping and establishes harness behavior on the original workflows. They have no drop-off or retention measurements.
 
 ## Run and report
 

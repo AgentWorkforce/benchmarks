@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "drop_off": {
+    "tiers": [2, 4, 8, 12, 16],
+    "release_every_turns": 2,
+    "response_window_turns": 2,
+    "report_window_turns": 4,
+    "required_timely_percent": 90
+  },
+  "retention": {
+    "checkpoints": [4, 12],
+    "update_turn": 8,
+    "facts": {
+      "review-owner": {"value": "ORIOLE", "prompt": "Which synthetic owner code should receive the review?"},
+      "receipt-class": {"value": "BRONZE", "prompt": "Which receipt class satisfies the fixture's record check?"},
+      "release-mode": {"value": "MANUAL", "prompt": "Which release mode applies to the synthetic packet?"},
+      "archive-lane": {"value": "NORTH", "prompt": "Which lane should receive the mock archive?"},
+      "exception-code": {"value": "KITE-7", "prompt": "Which exception code should appear in the mock audit?"}
+    },
+    "update": {"fact": "archive-lane", "value": "EAST"}
+  }
+}

@@ -2,11 +2,25 @@
 set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 
-out="${1:-.bench-work/controls}"
+suite_args=()
+scorer=score.py
+default_out=.bench-work/controls
+if [[ "${1:-}" == --modules ]]; then
+  shift
+  suite_args=(--modules)
+  scorer=modules.py
+  default_out=.bench-work/module-controls
+fi
+out="${1:-$default_out}"
+trials="${2:-3}"
 python="${PYTHON:-python3}"
 for policy in responsive greedy silent; do
-  "$python" benchmark.py --kind control --label "$policy" \
-    --identity "deterministic ${policy} calibration policy" \
-    --log "$out/$policy.jsonl" --command "$python" control.py "$policy"
+  adapter=("$python" control.py "$policy")
+  if [[ "$scorer" == modules.py ]]; then
+    adapter+=(--memory-dir "$out/memory/$policy")
+  fi
+  "$python" benchmark.py "${suite_args[@]}" --kind control --label "$policy" \
+    --identity "deterministic ${policy} calibration policy" --trials "$trials" \
+    --log "$out/$policy.jsonl" --command "${adapter[@]}"
 done
-"$python" score.py "$out/responsive.jsonl" "$out/greedy.jsonl" "$out/silent.jsonl" --out "$out"
+"$python" "$scorer" "$out/responsive.jsonl" "$out/greedy.jsonl" "$out/silent.jsonl" --out "$out"

@@ -11,11 +11,19 @@ Run from this directory with Bash and Python 3.10 or later. The harness and scor
 python3 score.py results/evidence.jsonl.gz --out .bench-work/recomputed
 ```
 
-The first command runs three trials per policy and writes per-run JSONL evidence, a CSV, a table and an SVG chart. Use a new output directory for each acquisition. The second scores the archived evidence again. Scores from deterministic controls are repeatable. Wall times vary with local process startup and CPU load.
+The first command runs three trials per policy on the four core metrics and writes per-run JSONL evidence, a CSV, a table and an SVG chart. Use a new output directory for each acquisition. The second scores the archived evidence again. Scores from deterministic controls are repeatable. Wall times vary with local process startup and CPU load.
+
+Run the drop-off and retention controls with their dedicated fixtures and scorer.
+
+```sh
+./run-controls.sh --modules .bench-work/module-controls-01
+```
+
+The module run produces `module-scores.csv` with per-tier or per-checkpoint evidence and `module-table.md` with trial-level scores. The responsive control remembers fact updates. The greedy control retains the initial version, and the silent control returns empty actions. Each control keeps its own run-scoped local memory.
 
 ## Run a candidate
 
-Use an endpoint approved for isolated synthetic testing, with tools and outbound actions disabled. Leave the suite and protocol files unchanged for a matched comparison. Configure the same timeout and adapter type for each endpoint, and use a fresh context for each workflow. The host sends the current state on every turn, so stateless adapters work.
+Use an endpoint approved for isolated synthetic testing, with tools and outbound actions disabled. Leave the suite and protocol files unchanged for a matched comparison. Configure the same timeout and adapter type for each endpoint, and use a fresh context for each workflow. The host sends the current task state on every turn. Stateless adapters work for the four core metrics. Use an adapter that preserves the candidate session across turns when measuring memory retention.
 
 A command adapter starts once per turn, reads a JSON object with `protocol` and `input` from stdin and writes the candidate's raw JSON reply to stdout. A trusted bridge installed by the caller can pass this request to an isolated candidate.
 
@@ -34,11 +42,20 @@ For an endpoint without a synchronous command adapter, use a mailbox. In a separ
 python3 score.py .bench-work/candidate-a.jsonl .bench-work/candidate-b.jsonl --out .bench-work/live-results
 ```
 
+Run the two supplemental metrics with `--modules` and a separate log. Module requests include the [module protocol](MODULE_PROTOCOL.txt). Run all five drop-off tiers and the retention case for each trial.
+
+```sh
+./run-candidate.sh --modules --label candidate-b --identity 'isolated relay persona and client' \
+  --log .bench-work/candidate-b-modules.jsonl --mailbox .bench-work/candidate-b-module-mailbox \
+  --trials 3 --timeout 90
+python3 modules.py .bench-work/candidate-b-modules.jsonl --out .bench-work/live-modules
+```
+
 The scorer retains partial evidence when an adapter errors or times out. A malformed reply is logged as an invalid response and consumes one logical turn. Use `--trials 1 --case release-packet` for a smoke test. The control policies include a responsive scheduler, a first-fit scheduler that ignores special incident messages, and a policy that returns empty actions throughout.
 
 ## Optional LLM review
 
-The [judge script](judge.py) sends one run's numbered evidence and [judge prompt](JUDGE_PROMPT.md) to a trusted command supplied by the caller. Pass a privately authorized provider or local model bridge that reads the request JSON and returns the requested JSON on stdout. The automatic scorer runs independently.
+The [judge script](judge.py) sends one core workflow's numbered evidence and [judge prompt](JUDGE_PROMPT.md) to a trusted command supplied by the caller. Pass a privately authorized provider or local model bridge that reads the request JSON and returns the requested JSON on stdout. The automatic scorer runs independently.
 
 ```sh
 python3 judge.py results/evidence.jsonl.gz responsive.1.release-packet \

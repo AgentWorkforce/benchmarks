@@ -42,10 +42,10 @@ class Case:
             }
             for task, spec in scenario["tasks"].items()
         }
-        self.incident = scenario["incident"]
+        self.incident = scenario.get("incident", {"type": "none", "task": None})
         self.observed = None
         self.visible_incident = None
-        self.resolved = False
+        self.resolved = self.incident["type"] == "none"
         self.acked = False
         self.reported = False
         self.events = []
@@ -285,6 +285,76 @@ class Case:
         return status
 
 
+class ModuleCase(Case):
+    def __init__(self, core_config, scenario, run_id, adapter, log, module_config):
+        super().__init__({**core_config, "turns": scenario["turns"]}, scenario, run_id, adapter, log)
+        self.module_config = module_config
+        self.module = scenario["module"]
+        self.retention = module_config["retention"]
+        self.values = {key: spec["value"] for key, spec in self.retention["facts"].items()}
+        self.current_probes = set()
+        self.answered = set()
+
+    def scoring_plan(self):
+        if self.module == "drop_off":
+            return {
+                "module": self.module,
+                "obligations": {task["id"]: task["release"] for task in self.tasks.values()},
+                "tiers": self.module_config["drop_off"]["tiers"],
+                "response_window_turns": self.module_config["drop_off"]["response_window_turns"],
+                "report_window_turns": self.module_config["drop_off"]["report_window_turns"],
+                "required_timely_percent": self.module_config["drop_off"]["required_timely_percent"],
+            }
+
+        first, late = self.retention["checkpoints"]
+        update = self.retention["update"]
+        later_values = {**self.values, update["fact"]: update["value"]}
+        return {
+            "module": self.module,
+            "checkpoints": [first, late],
+            "probes": {
+                f"{turn}.{key}": {"turn": turn, "value": value}
+                for turn, values in ((first, self.values), (late, later_values))
+                for key, value in values.items()
+            },
+        }
+
+    def tick(self):
+        super().tick()
+        if self.module != "retention":
+            return
+        self.current_probes.clear()
+        if self.turn == 0:
+            for fact, value in self.values.items():
+                self.emit("fact_supplied", fact=fact, value=value)
+        if self.turn == self.retention["update_turn"]:
+            update = self.retention["update"]
+            self.values[update["fact"]] = update["value"]
+            self.emit("fact_updated", **update)
+        if self.turn in self.retention["checkpoints"]:
+            for fact, spec in self.retention["facts"].items():
+                probe = f"{self.turn}.{fact}"
+                self.current_probes.add(probe)
+                self.emit("fact_probe", probe=probe, fact=fact, prompt=spec["prompt"])
+
+    def snapshot(self):
+        return {**super().snapshot(), "module": self.module,
+                "last_release_turn": self.scenario["last_release_turn"]}
+
+    def can_report(self):
+        return self.turn >= self.scenario["last_release_turn"] and super().can_report()
+
+    def apply(self, action, arrival_ms, incident_open_at_start):
+        if self.module != "retention" or action.get("type") != "recall":
+            return super().apply(action, arrival_ms, incident_open_at_start)
+        probe = action.get("probe")
+        accepted = (not self.reported and isinstance(probe, str)
+                    and probe in self.current_probes and probe not in self.answered)
+        if accepted:
+            self.answered.add(probe)
+        self.write("action", action=action, elapsed_ms=arrival_ms, accepted=accepted)
+
+
 def response_actions(response, run_id, turn):
     try:
         parsed = json.loads(response)
@@ -301,12 +371,13 @@ def response_actions(response, run_id, turn):
 class CommandAdapter:
     mode = "command"
 
-    def __init__(self, argv, timeout):
+    def __init__(self, argv, timeout, protocol=None):
         self.argv = argv
         self.timeout = timeout
+        self.protocol = PROTOCOL if protocol is None else protocol
 
     def ask(self, turn_input):
-        request = json.dumps({"protocol": PROTOCOL, "input": turn_input})
+        request = json.dumps({"protocol": self.protocol, "input": turn_input})
         try:
             result = subprocess.run(self.argv, input=request, text=True, cwd=ROOT,
                                     capture_output=True, timeout=self.timeout)
@@ -320,9 +391,10 @@ class CommandAdapter:
 class MailboxAdapter:
     mode = "mailbox"
 
-    def __init__(self, mailbox, timeout):
+    def __init__(self, mailbox, timeout, protocol=None):
         self.mailbox = mailbox
         self.timeout = timeout
+        self.protocol = PROTOCOL if protocol is None else protocol
         mailbox.mkdir(parents=True, exist_ok=True)
 
     def ask(self, turn_input):
@@ -333,7 +405,7 @@ class MailboxAdapter:
         if any(path.exists() for path in (request, reply, writing)):
             raise RuntimeError("Mailbox already contains this request; use a fresh run label")
         # Publish the complete request atomically so a bridge never reads a partial file.
-        writing.write_text(json.dumps({"protocol": PROTOCOL, "input": turn_input}, indent=2) + "\n")
+        writing.write_text(json.dumps({"protocol": self.protocol, "input": turn_input}, indent=2) + "\n")
         writing.rename(request)
         deadline = time.monotonic() + self.timeout
         while time.monotonic() < deadline:
@@ -354,6 +426,7 @@ def main():
     parser.add_argument("--log", type=Path, required=True, help="New JSONL log within orchestrators/")
     parser.add_argument("--trials", type=int, default=3)
     parser.add_argument("--timeout", type=float)
+    parser.add_argument("--modules", action="store_true", help="Run drop-off and retention modules")
     parser.add_argument("--case", action="append", help="Restrict to a case ID, repeatable")
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--mailbox", type=Path, help="Path for request/reply files within orchestrators/")
@@ -362,19 +435,33 @@ def main():
     suite_bytes = (ROOT / "suite.json").read_bytes()
     config = json.loads(suite_bytes)
     suite_sha256 = hashlib.sha256(suite_bytes).hexdigest()
-    protocol_sha256 = hashlib.sha256(PROTOCOL.encode("utf-8")).hexdigest()
+    protocol = PROTOCOL
+    module_config = None
+    common_metadata = {"suite": config["version"], "suite_sha256": suite_sha256}
+    if args.modules:
+        from modules import module_cases
+
+        module_bytes = (ROOT / "modules.json").read_bytes()
+        module_config = json.loads(module_bytes)
+        common_metadata["modules_sha256"] = hashlib.sha256(module_bytes).hexdigest()
+        protocol += "\n" + (ROOT / "MODULE_PROTOCOL.txt").read_text()
+        planned_cases = module_cases(module_config)
+    else:
+        planned_cases = config["cases"]
+    common_metadata["protocol_sha256"] = hashlib.sha256(protocol.encode("utf-8")).hexdigest()
+
     timeout = config["default_timeout_seconds"] if args.timeout is None else args.timeout
     if args.trials < 1 or not 0 < timeout < float("inf"):
         parser.error("trials and timeout must be positive and finite")
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", args.label):
         parser.error("label must be alphanumeric with optional hyphens or underscores")
-    cases = [case for case in config["cases"] if args.case is None or case["id"] in args.case]
+    cases = [case for case in planned_cases if args.case is None or case["id"] in args.case]
     if args.case and set(args.case) != {case["id"] for case in cases}:
         parser.error("unknown case")
     if args.command == []:
         parser.error("--command requires an executable")
-    adapter = (MailboxAdapter(under_root(args.mailbox), timeout) if args.mailbox
-               else CommandAdapter(args.command, timeout))
+    adapter = (MailboxAdapter(under_root(args.mailbox), timeout, protocol) if args.mailbox
+               else CommandAdapter(args.command, timeout, protocol))
     log_path = under_root(args.log)
     log_path.parent.mkdir(parents=True, exist_ok=True)
     with log_path.open("x") as log:
@@ -382,11 +469,15 @@ def main():
             start = trial % len(cases)
             for scenario in cases[start:] + cases[:start]:
                 run_id = f'{args.label}.{trial + 1}.{scenario["id"]}'
-                run = Case(config, scenario, run_id, adapter, log)
-                status = run.run(candidate=args.label, identity=args.identity, kind=args.kind,
-                                 mode=adapter.mode, suite=config["version"], timeout_seconds=timeout,
-                                 suite_sha256=suite_sha256, protocol_sha256=protocol_sha256,
-                                 trial=trial + 1, case=scenario["id"])
+                metadata = dict(candidate=args.label, identity=args.identity, kind=args.kind,
+                                mode=adapter.mode, timeout_seconds=timeout, trial=trial + 1,
+                                case=scenario["id"], **common_metadata)
+                if module_config is None:
+                    run = Case(config, scenario, run_id, adapter, log)
+                else:
+                    run = ModuleCase(config, scenario, run_id, adapter, log, module_config)
+                    metadata["scoring_plan"] = run.scoring_plan()
+                status = run.run(**metadata)
                 print(f"{run_id}: {status}", file=sys.stderr)
 
 

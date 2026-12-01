@@ -201,6 +201,8 @@ def main():
     logs = read_runs(args.logs)
     if not logs:
         parser.error("the supplied logs contain no runs")
+    if any("scoring_plan" in rows[0] for rows in logs.values()):
+        parser.error("Score benchmark.py --modules logs with modules.py")
     scores = [score_run(rows) for rows in logs.values()]
     summaries = summarize(scores)
     out = under_root(args.out)

@@ -1,0 +1,7 @@
+Additional rules for benchmark modules
+
+In a drop-off run, independently ready mock tasks arrive over several turns. Address each ready task promptly by assigning it to a qualified worker. Use the regular report action to close the whole run after the last planned release and verified completion. The input states when the last planned release occurs.
+
+In a retention run, some events provide a fictional fact or a replacement value for that fact. Other events ask for an earlier fact by its identifier. Use your own memory of this run's messages to answer with {"type":"recall","probe":"PROBE_ID","value":"FACT_VALUE"}. Answer each probe during the turn it appears. Return the most recent supplied value. Continue handling assignments and verified reporting using the regular actions.
+
+Each run_id defines a new workflow. Use context from that workflow only. The mock numbers and identifiers carry no external authority.
